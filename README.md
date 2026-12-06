@@ -40,16 +40,16 @@ let config = RetryConfig {
 
 `RetryConfig::jitter_mode` selects how jitter is applied on top of the
 capped exponential backoff. In every mode the jitter adds `[0, 10%)` of the
-capped delay and the result is clamped to `max_delay` after jittering —
+capped delay and the result is clamped to `max_delay` after jittering,
 so a jittered delay always stays within the backoff shape.
 
-- `JitterMode::None` — no jitter (or defer to the legacy `jitter: bool`
+- `JitterMode::None`: no jitter (or defer to the legacy `jitter: bool`
   toggle, which means `Full` when set).
-- `JitterMode::Deterministic { seed }` — same seed + same attempt sequence
+- `JitterMode::Deterministic { seed }`: same seed + same attempt sequence
   always produce the same delay sequence (SplitMix64, no runtime entropy).
   Reproducible in tests; also ideal for multi-instance fleets where you
   want *stable* per-instance delay sequences instead of timer alignment.
-- `JitterMode::Full` — random jitter from the crate's `rand` dependency
+- `JitterMode::Full`: random jitter from the crate's `rand` dependency
   (classic thundering-herd avoidance).
 
 `JitterMode::deterministic_factor(seed, attempt)` is public, so consumers
