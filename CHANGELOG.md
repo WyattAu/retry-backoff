@@ -6,9 +6,10 @@ Changelog](https://keepachangelog.com/): versions follow [semver](https://semver
 ## [0.2.0] - 2026-12-05
 
 ### Added
+
 - `JitterMode` (`None` | `Deterministic { seed }` | `Full`) and
   `RetryConfig::jitter_mode`: a per-config jitter strategy. `Deterministic`
-  derives the jitter factor from `(seed, attempt)` via SplitMix64 — the
+  derives the jitter factor from `(seed, attempt)` via SplitMix64: the
   same seed with the same attempt sequence always produces the same delay
   sequence (reproducible in tests, no runtime entropy, no extra
   dependency). `JitterMode::deterministic_factor` is public so consumers
@@ -20,6 +21,7 @@ Changelog](https://keepachangelog.com/): versions follow [semver](https://semver
   random modes; a `jitter_mode` dead-knob sweep in the config matrix.
 
 ### Changed
+
 - **Breaking (0.x minor):** `RetryConfig` gains a public `jitter_mode`
   field; exhaustive struct literals must add it (typically
   `jitter_mode: JitterMode::None`). The legacy `jitter: bool` is unchanged
@@ -32,16 +34,19 @@ Changelog](https://keepachangelog.com/): versions follow [semver](https://semver
 ## [0.1.1] - 2026-09-12
 
 ### Added
+
 - `tests/config_matrix.rs`: behavior-observable test for every `RetryConfig`
   knob (`max_retries`, `initial_delay`, `backoff_multiplier`, `max_delay`,
   `jitter`) measured end-to-end through `with_backoff` under a paused tokio
   clock. Dead-knob sweep found zero dead knobs.
 
 ### Changed
+
 - Dev-only: tokio dev-dependency gains `test-util` for deterministic clock
   tests. No public API changes.
 
 ## [0.1.0] - 2026-09-05
 
 ### Added
+
 - Initial public release.
