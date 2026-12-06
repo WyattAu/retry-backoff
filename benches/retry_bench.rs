@@ -1,5 +1,5 @@
 use criterion::{Criterion, criterion_group, criterion_main};
-use loop_retry::RetryConfig;
+use loop_retry::{JitterMode, RetryConfig};
 use std::time::Duration;
 
 fn bench_retry_config_default(c: &mut Criterion) {
@@ -36,6 +36,7 @@ fn bench_delay_for_attempt_no_jitter(c: &mut Criterion) {
         max_delay: Duration::from_secs(5),
         backoff_multiplier: 2.0,
         jitter: false,
+        jitter_mode: JitterMode::None,
     };
     c.bench_function("delay_for_attempt_no_jitter", |b| {
         b.iter(|| {
@@ -54,6 +55,7 @@ fn bench_delay_for_attempt_with_jitter(c: &mut Criterion) {
         max_delay: Duration::from_secs(5),
         backoff_multiplier: 2.0,
         jitter: true,
+        jitter_mode: JitterMode::None,
     };
     c.bench_function("delay_for_attempt_with_jitter", |b| {
         b.iter(|| {
@@ -72,6 +74,7 @@ fn bench_delay_for_high_attempt(c: &mut Criterion) {
         max_delay: Duration::from_millis(200),
         backoff_multiplier: 2.0,
         jitter: false,
+        jitter_mode: JitterMode::None,
     };
     c.bench_function("delay_for_high_attempt_capped", |b| {
         b.iter(|| {

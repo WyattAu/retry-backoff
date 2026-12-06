@@ -11,6 +11,6 @@ mod config;
 mod retry;
 mod traits;
 
-pub use config::RetryConfig;
+pub use config::{JitterMode, RetryConfig};
 pub use retry::{RetryError, with_backoff};
 pub use traits::IsRetryable;

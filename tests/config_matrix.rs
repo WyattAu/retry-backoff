@@ -8,7 +8,7 @@ use std::sync::Arc;
 use std::sync::Mutex;
 use std::time::Duration;
 
-use loop_retry::{IsRetryable, RetryConfig, with_backoff};
+use loop_retry::{IsRetryable, JitterMode, RetryConfig, with_backoff};
 
 /// An error that is always retryable.
 #[derive(Debug)]
@@ -134,6 +134,7 @@ fn initial_delay_sets_the_first_backoff_sleep_exactly() {
         backoff_multiplier: 1.0,
         max_delay: Duration::from_secs(60),
         jitter: false,
+        jitter_mode: JitterMode::None,
     };
     assert_delays_ms(
         &recorded_backoff_delays(&config),
@@ -159,6 +160,7 @@ fn backoff_multiplier_scales_successive_delays() {
         backoff_multiplier: multiplier,
         max_delay: Duration::from_secs(3600),
         jitter: false,
+        jitter_mode: JitterMode::None,
     };
 
     assert_delays_ms(
@@ -183,6 +185,7 @@ fn max_delay_caps_exponential_growth() {
         backoff_multiplier: 2.0,
         max_delay: Duration::from_millis(250),
         jitter: false,
+        jitter_mode: JitterMode::None,
     };
     assert_delays_ms(
         &recorded_backoff_delays(&config),
@@ -191,10 +194,11 @@ fn max_delay_caps_exponential_growth() {
     );
 }
 
-/// `jitter = false` (the only fully deterministic mode) must produce the
-/// exact delay sequence with zero deviation; with `jitter = true` every
-/// delay stays within the documented +10% band and the jitter actually
-/// varies (a dead jitter knob would yield the exact sequence).
+/// `jitter = false` (or `jitter_mode = None` with the legacy toggle off)
+/// must produce the exact delay sequence with zero deviation; with
+/// `jitter = true` every delay stays within the documented +10% band and
+/// the jitter actually varies (a dead jitter knob would yield the exact
+/// sequence).
 #[test]
 fn jitter_changes_delays_within_the_ten_percent_band() {
     let no_jitter = RetryConfig {
@@ -261,4 +265,59 @@ fn named_constructors_are_behaviorally_distinct() {
         "aggressive initial backoff base is 50ms"
     );
     assert_eq!(total_attempts(&aggressive), 11);
+}
+
+/// `jitter_mode` is behaviorally distinct: `Deterministic { seed }`
+/// reproduces the exact same delay sequence for the same seed (and a
+/// different sequence for a different seed), while `None` with the legacy
+/// toggle off is the exact uncapped-shape delay. A dead knob would either
+/// reproduce `None`'s sequence or fail determinism.
+#[test]
+fn jitter_mode_is_behaviorally_distinct() {
+    let seeded = |seed| RetryConfig {
+        max_retries: 20,
+        initial_delay: Duration::from_millis(100),
+        backoff_multiplier: 2.0,
+        max_delay: Duration::from_secs(3600),
+        jitter: false,
+        jitter_mode: JitterMode::Deterministic { seed },
+    };
+
+    // Same seed => identical sequences (attempt 0..10).
+    let (a, b) = (seeded(11), seeded(11));
+    let seq_a: Vec<Duration> = (0..10).map(|i| a.delay_for_attempt(i)).collect();
+    let seq_b: Vec<Duration> = (0..10).map(|i| b.delay_for_attempt(i)).collect();
+    assert_eq!(seq_a, seq_b, "same seed must reproduce the sequence");
+
+    // Different seed => different sequence (dead knob would match).
+    let seq_c: Vec<Duration> = (0..10).map(|i| seeded(12).delay_for_attempt(i)).collect();
+    assert_ne!(seq_a, seq_c, "seed must influence the sequence");
+
+    // Deterministic + jitter=false still deviates from the exact base
+    // sequence: the knob adds the [0, +10%) jitter band on top.
+    let exact = RetryConfig {
+        jitter: false,
+        jitter_mode: JitterMode::None,
+        ..a.clone()
+    };
+    let seq_exact: Vec<Duration> = (0..10).map(|i| exact.delay_for_attempt(i)).collect();
+    assert_ne!(
+        seq_a, seq_exact,
+        "Deterministic mode must jitter, not replay the exact backoff"
+    );
+
+    // End-to-end through with_backoff under the paused clock: two runs
+    // with the same seeded config produce identical delay sequences.
+    let end_to_end_a = recorded_backoff_delays(&RetryConfig {
+        max_retries: 3,
+        ..a
+    });
+    let end_to_end_b = recorded_backoff_delays(&RetryConfig {
+        max_retries: 3,
+        ..b
+    });
+    assert_eq!(
+        end_to_end_a, end_to_end_b,
+        "with_backoff must honor deterministic jitter identically across runs"
+    );
 }
