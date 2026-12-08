@@ -1,10 +1,10 @@
 # retry-backoff
 
-> . Part of the WyattAu estate: https://wyattsnotes.wyattau.com
+> Generic async retry with exponential backoff and jitter. Part of the WyattAu estate: https://wyattsnotes.wyattau.com
 
 ## Crates
 
-- [loop-retry](https://docs.rs/loop-retry): v?, 
+- [loop-retry](https://docs.rs/loop-retry): v0.2.0, Generic async retry with exponential backoff and jitter
 
 ## Docs
 
